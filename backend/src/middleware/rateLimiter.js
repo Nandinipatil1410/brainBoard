@@ -16,9 +16,8 @@ const rateLimter = async (req , res , next) =>{
 
         next()
     } catch (error) {
-        console.log("Rate limit error", error);
-
-        next(error)
+        console.error("Rate limit error (continuing anyway):", error);
+        next(); // Fail open - don't crash the app if rate limiting fails
     } 
 
 

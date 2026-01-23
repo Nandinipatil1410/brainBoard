@@ -1,72 +1,97 @@
 import Note from '../models/Note.js'
 
 
-export async function getAllNotes(req, res) {
+export async function getAllNotes(req, res, next) {
     try {
-        const notes = await Note.find().sort({createdAt:-1}); // newest first
+        const notes = await Note.find({ user: req.user._id }).sort({createdAt:-1}); // newest first
         res.status(200).json(notes);
     } catch (error) {
-        console.error("Error in getAllNotes controller", error);
-
-        res.status(500).json({ message: "Internal Server Error" })
+        next(error);
     }
 };
 
-export async function getNoteById(req, res) {
+export async function getNoteById(req, res, next) {
     try {  
         const note = await Note.findById(req.params.id);
-        if(!note) return res.status(404).json({message: "Note not found"});
+        if(!note) {
+            res.status(404);
+            throw new Error("Note not found");
+        }
+
+        if (note.user.toString() !== req.user._id.toString()) {
+            res.status(403); // Forbidden
+            throw new Error("User not authorized to access this note");
+        }
 
         res.status(200).json(note);
     } catch (error) {
-        console.error("Error in getNoteById controller", error);
-
-        res.status(500).json({ message: "Internal Server Error" })
+        next(error);
     }
 };
 
-export async function createNote(req, res) {
+export async function createNote(req, res, next) {
     try {
         const { title, content } = req.body
-        const note = new Note({ title, content })
+        const note = new Note({ 
+            title, 
+            content,
+            user: req.user._id 
+        })
 
         const savedNote = await note.save()
         res.status(201).json(savedNote)
     } catch (error) {
-        console.error("Error in createNotes controller", error);
-        res.status(500).json({ message: "Internal Server Error" })
+        next(error);
     }
 };
 
-export async function updateNote(req, res) {
+export async function updateNote(req, res, next) {
     try {
         const { title, content } = req.body
-        const updatedNote = await Note.findByIdAndUpdate(
-            req.params.id,
-            { title, content },
-            { 
-                new: true,
-            }
-        );
+        const note = await Note.findById(req.params.id);
 
-        if (!updatedNote) return res.status(404).json({ message: "Note not found" });
+        if (!note) {
+            res.status(404);
+            throw new Error("Note not found");
+        }
+
+        // Check if user owns the note
+        if (note.user.toString() !== req.user._id.toString()) {
+            res.status(403);
+            throw new Error("User not authorized to update this note");
+        }
+
+        note.title = title || note.title;
+        note.content = content || note.content;
+
+        const updatedNote = await note.save();
 
         res.status(200).json(updatedNote);
     } catch (error) {
-        console.error("Error in updateNote controller", error);
-        res.status(500).json({ message: "Internal Server Error" })
+        next(error);
     }
 };
 
-export async function deleteNote(req, res) {
+export async function deleteNote(req, res, next) {
     try {
-        const deletedNote = await Note.findByIdAndDelete(req.params.id);
-        if(!deletedNote) return res.status(404).json({ message: "Note not found" });
+        const note = await Note.findById(req.params.id);
+
+        if (!note) {
+            res.status(404);
+            throw new Error("Note not found");
+        }
+
+        // Check if user owns the note
+        if (note.user.toString() !== req.user._id.toString()) {
+            res.status(403);
+            throw new Error("User not authorized to delete this note");
+        }
+
+        await Note.findByIdAndDelete(req.params.id);
             
         res.json({ message: "Note deleted successfully!"})
         
     } catch (error) {
-        console.error("Error in deleteNote controller", error);
-        res.status(500).json({ message: "Internal Server Error" })
+        next(error);
     }
 };

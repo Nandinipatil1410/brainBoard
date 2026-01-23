@@ -4,8 +4,10 @@ import dotenv from "dotenv"
 import path from 'path'
 
 import notesRoutes from './routes/notesRoutes.js'
+import authRoutes from './routes/authRoutes.js'
 import { connectDB } from './config/db.js';
 import rateLimter from './middleware/rateLimiter.js';
+import { errorHandler, notFound } from './middleware/errorMiddleware.js';
 
 dotenv.config()
 
@@ -22,7 +24,7 @@ if(process.env.NODE_ENV !== "production"){
     }));
 }
 app.use(express.json());    // this middleware will parse JSON bodies: req.body
-app.use(rateLimter);
+// app.use(rateLimter);
 
 // our simple custom middleware
 // app.use((req, res, next)=>{
@@ -31,6 +33,7 @@ app.use(rateLimter);
 // });
 
 app.use("/api/notes", notesRoutes);
+app.use("/api/auth", authRoutes);
 
 if (process.env.NODE_ENV === "production") {
     app.use(express.static(path.join(__dirname, "../frontend/dist")))
@@ -39,6 +42,10 @@ if (process.env.NODE_ENV === "production") {
         res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"))
     })
 }
+
+// Error handling middleware
+app.use(notFound);
+app.use(errorHandler);
 
 // what is an endpoint
 // an endpoint is a combination of a URL + HTTP method that lets the client interact with a specific

@@ -18,11 +18,23 @@ const __dirname = path.resolve();
 // middleware -> it is a function that runs between request & response
 // popular use case is authentication
 
-if(process.env.NODE_ENV !== "production"){
-    app.use(cors({
-        origin: "http://localhost:5173",
-    }));
-}
+const allowedOrigins = [
+    "http://localhost:5173",
+    process.env.FRONTEND_URL
+].filter(Boolean);
+
+app.use(cors({
+    origin: (origin, callback) => {
+        // allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.indexOf(origin) !== -1) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true
+}));
 app.use(express.json());    // this middleware will parse JSON bodies: req.body
 // app.use(rateLimter);
 

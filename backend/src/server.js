@@ -36,7 +36,7 @@ app.use(cors({
     credentials: true
 }));
 app.use(express.json());    // this middleware will parse JSON bodies: req.body
-// app.use(rateLimter);
+app.use(rateLimter);
 
 // our simple custom middleware
 // app.use((req, res, next)=>{

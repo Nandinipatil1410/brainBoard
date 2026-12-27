@@ -6,7 +6,8 @@ const rateLimter = async (req , res , next) =>{
     // rate limiting is done per user
 
     try {
-        const {success} = await ratelimit.limit("my-limit-key");
+        const key = req.ip || req.headers["x-forwarded-for"] || "anonymous";
+        const {success} = await ratelimit.limit(String(key));
 
         if(!success){
             return res.status(429).json({
